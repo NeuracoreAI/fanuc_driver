@@ -156,6 +156,12 @@ struct RMIConnection::PConnectionImpl
     mutex_.unlock();
 
     std::vector<std::string> json_responses;
+    // Non-blocking socket: with no data waiting (EAGAIN) the result is an error whose value()
+    // is garbage, so do not build a view from it.
+    if (!res.is_ok() || res.value() == 0 || res.value() > sizeof(buf))
+    {
+      return json_responses;
+    }
     std::string_view buf_view(buf, res.value());
     size_t pos = 0;
     while (pos < buf_view.size())
